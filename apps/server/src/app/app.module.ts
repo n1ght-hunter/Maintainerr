@@ -24,6 +24,7 @@ import { TautulliApiModule } from '../modules/api/tautulli-api/tautulli-api.modu
 import { TautulliApiService } from '../modules/api/tautulli-api/tautulli-api.service';
 import { TracearrApiModule } from '../modules/api/tracearr-api/tracearr-api.module';
 import { TracearrApiService } from '../modules/api/tracearr-api/tracearr-api.service';
+import { AutoNextSeasonModule } from '../modules/auto-next-season/auto-next-season.module';
 import { CollectionsModule } from '../modules/collections/collections.module';
 import { EventsModule } from '../modules/events/events.module';
 import { LogsModule } from '../modules/logging/logs.module';
@@ -67,6 +68,7 @@ import { resolveUiRootPath } from './config/uiPath';
     DownloadClientApiModule,
     RulesModule,
     CollectionsModule,
+    AutoNextSeasonModule,
     NotificationsModule,
     EventsModule,
     OverlaysModule,

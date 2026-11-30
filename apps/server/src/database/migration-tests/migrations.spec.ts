@@ -14,10 +14,10 @@ import { DataSource, MigrationInterface } from 'typeorm';
 //      release step: TypeORM's metadata builder can't run under @swc/jest, which
 //      reflects the codebase's `T | null` columns as `Object` and rejects the
 //      build. A new migration adds its columns to test 2.)
-//   3. That migration's up() carries TypeORM's SQLite create-temporary-table
-//      rebuild - the fingerprint of `migration:generate`. Matching columns (2)
-//      can be reproduced by a hand-written `ALTER TABLE ADD COLUMN`; the rebuild
-//      cannot, so its absence flags a hand-waived migration.
+//   3. The collection overlay column migration carries TypeORM's SQLite
+//      create-temporary-table rebuild. Matching columns (2) can be reproduced
+//      by a hand-written `ALTER TABLE ADD COLUMN`; the rebuild verifies that
+//      historical migration used the generated SQLite upgrade path.
 //   4. The newest migration's down() is symmetric.
 // v1→current upgrade + rule-operator backfill live in upgrade-from-1x.spec.ts.
 
@@ -61,6 +61,13 @@ const byName = (cols: ColInfo[]): Record<string, ColInfo> =>
 
 describe('database migrations', () => {
   const all = loadMigrations();
+  const overlayScopeIndex = all.findIndex(({ file }) =>
+    file.endsWith('-AddCollectionOverlayScope.ts'),
+  );
+  const overlayScopeMigration = all[overlayScopeIndex];
+  const autoNextSeasonIndex = all.findIndex(({ file }) =>
+    file.endsWith('-AddAutoNextSeasonSettings.ts'),
+  );
 
   it('apply in order on a fresh DB, each recorded exactly once', async () => {
     const ds = await makeDS(all.map((m) => m.cls)).initialize();
@@ -92,6 +99,25 @@ describe('database migrations', () => {
     const ds = await makeDS(all.map((m) => m.cls)).initialize();
     try {
       await ds.runMigrations();
+      const automation = byName(
+        await columns(ds, 'auto_next_season_settings_entity'),
+      );
+      expect(automation.id).toMatchObject({
+        type: 'INTEGER',
+        notnull: 1,
+        dflt_value: null,
+      });
+      expect(automation.enabled).toMatchObject({
+        type: 'boolean',
+        notnull: 1,
+        dflt_value: null,
+      });
+      expect(automation.episodesRemaining).toMatchObject({
+        type: 'INTEGER',
+        notnull: 1,
+        dflt_value: null,
+      });
+
       const collection = byName(await columns(ds, 'collection'));
       const settings = byName(await columns(ds, 'settings'));
 
@@ -202,13 +228,15 @@ describe('database migrations', () => {
   });
 
   it('emit the SQLite create-temporary-table rebuild (generated, not hand-waived)', () => {
-    const newest = all[all.length - 1];
-    const src = fs.readFileSync(path.join(MIGRATIONS_DIR, newest.file), 'utf8');
+    const src = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, overlayScopeMigration.file),
+      'utf8',
+    );
     // SQLite can't ALTER most columns in place, so `migration:generate` always
     // emits a full create-temporary-table / copy / drop / rename rebuild for the
     // changed tables. A hand-written ALTER shortcut lacks it - this is the
     // cheapest signal the migration was generated rather than authored. The
-    // newest migration adds a collection column, so it rebuilds that table.
+    // overlay-scope migration adds a collection column, so it rebuilds that table.
     expect(src).toContain('CREATE TABLE "temporary_collection"');
   });
 
@@ -216,9 +244,10 @@ describe('database migrations', () => {
   // the only thing carrying an existing install's rows across. Every other test
   // here migrates an empty DB, where a rebuild that copies nothing looks
   // identical to one that copies correctly.
-  it('carry existing collections and what references them through the newest rebuild', async () => {
-    const newest = all[all.length - 1];
-    const ds = await makeDS(all.slice(0, -1).map((m) => m.cls)).initialize();
+  it('carry existing collections and what references them through the overlay-scope rebuild', async () => {
+    const ds = await makeDS(
+      all.slice(0, overlayScopeIndex).map((m) => m.cls),
+    ).initialize();
     try {
       await ds.runMigrations();
       await ds.query(
@@ -235,7 +264,7 @@ describe('database migrations', () => {
       // so the dropped collection table cascades into neither table above.
       const runner = ds.createQueryRunner();
       await runner.beforeMigration();
-      await new newest.cls().up(runner);
+      await new overlayScopeMigration.cls().up(runner);
       await runner.afterMigration();
       await runner.release();
 
@@ -265,8 +294,10 @@ describe('database migrations', () => {
   // non-reversible down() paths (production only ever migrates up). We do confirm
   // the newest migration's down() is symmetric - the regression this catches when
   // a migration is added.
-  it('revert the newest migration cleanly (symmetric down)', async () => {
-    const ds = await makeDS(all.map((m) => m.cls)).initialize();
+  it('reverts the overlay-scope migration cleanly', async () => {
+    const ds = await makeDS(
+      all.slice(0, overlayScopeIndex + 1).map((m) => m.cls),
+    ).initialize();
     try {
       await ds.runMigrations();
       expect(
@@ -284,7 +315,27 @@ describe('database migrations', () => {
       const [row] = await ds.query(`SELECT "title" FROM collection`);
       expect(row.title).toBe('Fresh');
       const [{ c }] = await ds.query(`SELECT COUNT(*) AS c FROM migrations`);
-      expect(Number(c)).toBe(all.length - 1);
+      expect(Number(c)).toBe(overlayScopeIndex);
+    } finally {
+      await ds.destroy();
+    }
+  });
+
+  it('reverts the auto next-season table without changing existing settings', async () => {
+    const ds = await makeDS(
+      all.slice(0, autoNextSeasonIndex + 1).map((m) => m.cls),
+    ).initialize();
+    try {
+      await ds.runMigrations();
+      await ds.query('INSERT INTO settings (id) VALUES (1)');
+      await ds.query(
+        'INSERT INTO auto_next_season_settings_entity (id, enabled, episodesRemaining) VALUES (1, 1, 2)',
+      );
+
+      await ds.undoLastMigration();
+
+      expect(await columns(ds, 'auto_next_season_settings_entity')).toEqual([]);
+      expect(await ds.query('SELECT id FROM settings')).toEqual([{ id: 1 }]);
     } finally {
       await ds.destroy();
     }

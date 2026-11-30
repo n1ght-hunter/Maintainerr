@@ -604,6 +604,14 @@ msgstr "存取 Plex API 必須使用伺服器管理員帳號進行身分驗證"
 msgid "Automatic collections"
 msgstr "自動收藏集"
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Automatic next-season requests"
+msgstr ""
+
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Automatic request settings could not be loaded."
+msgstr ""
+
 #: src/components/Rules/RuleGroup/AddModal/index.tsx
 msgid "Automatically sort items inside the collection on {mediaServerName}. Disabling later does not restore the default order - change it in {mediaServerName} if needed."
 msgstr "自動排序 {mediaServerName} 中收藏集的項目。日後停用不會還原預設順序，如有需要，請在 {mediaServerName} 中調整。"
@@ -1395,6 +1403,10 @@ msgstr "無法更新 Emby 設定"
 msgid "Emby URL"
 msgstr "Emby URL"
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Enable automatic requests"
+msgstr ""
+
 #: src/components/Settings/Plex/index.tsx
 msgid "Enable manual mode"
 msgstr "啟用手動模式"
@@ -1432,6 +1444,10 @@ msgstr "請輸入 0.5 或更高的比率"
 msgid "Enter a whole number between {POSTPONE_MIN_DAYS} and {POSTPONE_MAX_DAYS}."
 msgstr "請輸入介於 {POSTPONE_MIN_DAYS} 與 {POSTPONE_MAX_DAYS} 之間的整數。"
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Enter a whole number from 0 to 20."
+msgstr ""
+
 #: src/components/Login/Emby/EmbyLoginButton.tsx
 msgid "Enter your Emby server URL first."
 msgstr "請先輸入 Emby 伺服器 URL。"
@@ -1464,6 +1480,10 @@ msgstr "集數"
 #: src/components/StorageMetrics/index.tsx
 msgid "Episodes handled"
 msgstr "已處理集數"
+
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Episodes remaining"
+msgstr ""
 
 #: src/components/Rules/Rule/RuleCreator/RuleInput/index.tsx
 msgid "Equals"
@@ -3620,6 +3640,10 @@ msgstr "服務狀態"
 msgid "Set as default"
 msgstr "設為預設"
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Set up Jellyfin as the active media server and connect Seerr to use automatic requests."
+msgstr ""
+
 #: src/components/Layout/NavBar/index.tsx
 #: src/components/Overlays/index.tsx
 msgid "Settings"
@@ -4651,6 +4675,10 @@ msgstr "這也會成為 {mediaServerName} 中的收藏集名稱。"
 #: src/components/Rules/RuleGroup/AddModal/index.tsx
 msgid "Will this rule be included in rule runs"
 msgstr "是否在規則執行時包含此規則"
+
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "With 2 episodes remaining, starting episode 8 of a 10-episode season qualifies. Seerr records the request under the watching user?s linked account."
+msgstr ""
 
 #: src/components/Settings/Notifications/NotificationAgentCard.tsx
 msgid "Without it, mail goes out unencrypted when the server does not offer STARTTLS. With it, the email is not sent instead."

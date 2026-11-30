@@ -4,6 +4,7 @@ import {
   stripTrailingSlashes,
 } from '@maintainerr/contracts';
 import { Injectable } from '@nestjs/common';
+import { isAxiosError } from 'axios';
 import { cloneDeep } from 'lodash';
 import { assertApiKey, connectionTestConfig } from '../lib/connectionTest';
 import { SettingsDataService } from '../../../modules/settings/settings-data.service';
@@ -50,6 +51,7 @@ interface SeerrMovieInfo extends SeerrMediaInfo {
 
 export interface SeerrTVResponse {
   id: number;
+  seasons?: { seasonNumber: number; episodeCount: number }[];
   mediaInfo?: SeerrTVInfo;
   firstAirDate?: Date;
 }
@@ -192,6 +194,7 @@ interface SeerrUserResponse {
 }
 
 interface SeerrUserResponseResult {
+  jellyfinUserId?: string | null;
   permissions: number;
   id: number;
   email: string;
@@ -316,6 +319,93 @@ export class SeerrApiService {
         error,
       );
       return undefined;
+    }
+  }
+
+  /** Request one season as the Seerr account linked to a Jellyfin viewer. */
+  async requestNextSeason(
+    tmdbId: number,
+    seasonNumber: number,
+    jellyfinUserId: string,
+    canSubmit: () => boolean,
+  ): Promise<
+    'requested' | 'covered' | 'missing' | 'viewer-ineligible' | 'retry'
+  > {
+    const api = this.api;
+    if (!api || !canSubmit()) return 'retry';
+
+    const show = await this.getShow(tmdbId, { fresh: true });
+    if (!show?.seasons) return 'retry';
+    const season = show.seasons.find(
+      (candidate) => candidate.seasonNumber === seasonNumber,
+    );
+    if (!season || !(season.episodeCount > 0)) return 'missing';
+
+    const media = show.mediaInfo;
+    const status = media?.seasons?.find(
+      (entry) => entry.seasonNumber === seasonNumber,
+    )?.status;
+    const hasRequest = media?.requests?.some(
+      (request) =>
+        !request.is4k &&
+        request.status !== SeerrRequestStatus.DECLINED &&
+        request.status !== SeerrRequestStatus.COMPLETED &&
+        request.seasons?.some((entry) => entry.seasonNumber === seasonNumber),
+    );
+    if (
+      hasRequest ||
+      (status != null &&
+        status !== RequestMediaStatus.UNKNOWN &&
+        status !== RequestMediaStatus.DELETED)
+    ) {
+      return 'covered';
+    }
+
+    const users = await this.getUsers();
+    if (!users) return 'retry';
+    const normalizedId = jellyfinUserId.replace(/-/g, '').toLowerCase();
+    const matches = users.filter(
+      (user) =>
+        user.jellyfinUserId?.replace(/-/g, '').toLowerCase() === normalizedId,
+    );
+    if (
+      !/^[a-f0-9]{32}$/.test(normalizedId) ||
+      matches.length !== 1 ||
+      !Number.isSafeInteger(matches[0].id) ||
+      matches[0].id < 1
+    ) {
+      this.logger.debug(
+        'Next-season request skipped because the viewer has no unique linked Seerr account.',
+      );
+      return 'viewer-ineligible';
+    }
+    if (this.api !== api || !canSubmit()) return 'retry';
+
+    try {
+      // A timed-out POST may have succeeded. The next check must read Seerr before writing again.
+      await api.post(
+        '/request',
+        {
+          mediaType: 'tv',
+          mediaId: tmdbId,
+          seasons: [seasonNumber],
+          userId: matches[0].id,
+        },
+        { httpRetry: { retries: 0 } },
+        { rethrow: true },
+      );
+      this.logger.log(
+        `Requested season ${seasonNumber} for TMDB ${tmdbId} as Seerr user ${matches[0].id}.`,
+      );
+      return 'requested';
+    } catch (error) {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      this.logger.warn(
+        `Seerr could not request season ${seasonNumber} for TMDB ${tmdbId} (HTTP ${status ?? 'unknown'}).`,
+      );
+      return status === 401 || status === 403 || status === 422
+        ? 'viewer-ineligible'
+        : 'retry';
     }
   }
 

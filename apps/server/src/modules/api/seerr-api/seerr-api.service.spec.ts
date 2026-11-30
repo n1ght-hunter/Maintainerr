@@ -24,6 +24,106 @@ describe('SeerrApiService', () => {
     settings.seerrConfigured.mockReturnValue(true);
   });
 
+  describe('requestNextSeason', () => {
+    const viewer = '01234567-89ab-cdef-0123-456789abcdef';
+    let post: jest.Mock;
+    let getUsers: jest.SpyInstance;
+
+    beforeEach(() => {
+      post = jest.fn().mockResolvedValue({ id: 11 });
+      service.api = { post } as never;
+      jest.spyOn(service, 'getShow').mockResolvedValue({
+        id: 42,
+        seasons: [{ seasonNumber: 2, episodeCount: 8 }],
+      });
+      getUsers = jest
+        .spyOn(service, 'getUsers')
+        .mockResolvedValue([
+          { id: 27, jellyfinUserId: '0123456789ABCDEF0123456789ABCDEF' },
+        ] as never);
+    });
+
+    it('submits only the target season as the linked viewer', async () => {
+      await expect(
+        service.requestNextSeason(42, 2, viewer, () => true),
+      ).resolves.toBe('requested');
+      expect(post).toHaveBeenCalledWith(
+        '/request',
+        { mediaType: 'tv', mediaId: 42, seasons: [2], userId: 27 },
+        { httpRetry: { retries: 0 } },
+        { rethrow: true },
+      );
+    });
+
+    it.each([
+      [[]],
+      [
+        [
+          { id: 27, jellyfinUserId: viewer },
+          { id: 28, jellyfinUserId: viewer },
+        ],
+      ],
+    ])('skips when the viewer has no unique link (%j)', async (users) => {
+      getUsers.mockResolvedValue(users);
+      await expect(
+        service.requestNextSeason(42, 2, viewer, () => true),
+      ).resolves.toBe('viewer-ineligible');
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it('treats a Seerr permission or quota denial as viewer-specific', async () => {
+      post.mockRejectedValueOnce({
+        isAxiosError: true,
+        response: { status: 403 },
+      });
+      await expect(
+        service.requestNextSeason(42, 2, viewer, () => true),
+      ).resolves.toBe('viewer-ineligible');
+      expect(post).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not submit again after a timeout if the season is now processing', async () => {
+      post.mockRejectedValueOnce(new Error('Timed out'));
+      await expect(
+        service.requestNextSeason(42, 2, viewer, () => true),
+      ).resolves.toBe('retry');
+      jest.mocked(service.getShow).mockResolvedValue({
+        id: 42,
+        seasons: [{ seasonNumber: 2, episodeCount: 8 }],
+        mediaInfo: {
+          seasons: [{ seasonNumber: 2, status: RequestMediaStatus.PROCESSING }],
+        },
+      } as never);
+      await expect(
+        service.requestNextSeason(42, 2, viewer, () => true),
+      ).resolves.toBe('covered');
+      expect(service.getShow).toHaveBeenLastCalledWith(42, { fresh: true });
+      expect(post).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips a listed next season with no episodes', async () => {
+      jest.mocked(service.getShow).mockResolvedValue({
+        id: 42,
+        seasons: [{ seasonNumber: 2, episodeCount: 0 }],
+      });
+      await expect(
+        service.requestNextSeason(42, 2, viewer, () => true),
+      ).resolves.toBe('missing');
+      expect(post).not.toHaveBeenCalled();
+    });
+
+    it('checks that automation is still enabled before writing', async () => {
+      const canSubmit = jest
+        .fn()
+        .mockReturnValueOnce(true)
+        .mockReturnValue(false);
+      await expect(
+        service.requestNextSeason(42, 2, viewer, canSubmit),
+      ).resolves.toBe('retry');
+      expect(post).not.toHaveBeenCalled();
+    });
+  });
+
   it('fails a connection test that Ombi answers', async () => {
     settings.seerr_api_key = 'key';
     service.api = {
