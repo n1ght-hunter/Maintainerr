@@ -63,6 +63,8 @@ interface TestStatus {
 }
 
 interface ExternalServiceSettingsPageProps {
+  additionalSettings?: React.ReactNode
+  onSettingsChanged?: () => void
   // Whole sentences rather than a scope noun: see useSettingsFeedback.
   updateErrorMessage: string
   pageTitle: string
@@ -117,6 +119,8 @@ const ExternalServiceSettingsPage = ({
   schema,
   fields,
   testFailureMessage,
+  additionalSettings,
+  onSettingsChanged,
 }: ExternalServiceSettingsPageProps) => {
   const { t } = useLingui()
   const [testedSettings, setTestedSettings] = useState<SettingsValues>()
@@ -284,6 +288,7 @@ const ExternalServiceSettingsPage = ({
       if (response.code) {
         reset(data)
         showUpdated()
+        onSettingsChanged?.()
         return
       }
 
@@ -533,6 +538,9 @@ const ExternalServiceSettingsPage = ({
             </ServiceCardFooter>
           </form>
         </ServiceCard>
+        {additionalSettings && (
+          <div className="lg:col-start-1">{additionalSettings}</div>
+        )}
       </div>
     </>
   )

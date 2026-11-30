@@ -4,12 +4,17 @@ import {
   seerrSettingSchema,
   stripTrailingSlashes,
 } from '@maintainerr/contracts'
+import { useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ServiceApiKeyHelp } from '../../Forms/ServiceApiKeyHelp'
 import { ServiceUrlExamples } from '../../Forms/ServiceUrlExamples'
 import ExternalServiceSettingsPage, {
   type ExternalServiceFieldConfig,
 } from '../ExternalServiceSettingsPage'
+
+import AutoNextSeasonCard, {
+  autoNextSeasonQueryKey,
+} from './AutoNextSeasonCard'
 
 const SeerrSettingDeleteSchema = z.object({
   url: z.literal(''),
@@ -50,9 +55,14 @@ const buildFields = (): ExternalServiceFieldConfig[] => [
 
 const SeerrSettings = () => {
   const { t } = useLingui()
+  const queryClient = useQueryClient()
 
   return (
     <ExternalServiceSettingsPage
+      additionalSettings={<AutoNextSeasonCard />}
+      onSettingsChanged={() => {
+        void queryClient.invalidateQueries({ queryKey: autoNextSeasonQueryKey })
+      }}
       updateErrorMessage={t`Seerr settings could not be updated`}
       pageTitle={t`Seerr settings - Maintainerr`}
       settingsPath="/settings/seerr"

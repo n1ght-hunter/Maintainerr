@@ -606,6 +606,14 @@ msgstr "Autentisering med serverns administratörskonto krävs för att komma å
 msgid "Automatic collections"
 msgstr "Automatiska samlingar"
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Automatic next-season requests"
+msgstr ""
+
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Automatic request settings could not be loaded."
+msgstr ""
+
 #: src/components/Rules/RuleGroup/AddModal/index.tsx
 msgid "Automatically sort items inside the collection on {mediaServerName}. Disabling later does not restore the default order - change it in {mediaServerName} if needed."
 msgstr "Sortera automatiskt objekten i samlingen på {mediaServerName}. Att stänga av senare återställer inte standardordningen - ändra den i {mediaServerName} vid behov."
@@ -1397,6 +1405,10 @@ msgstr "Emby-inställningarna kunde inte uppdateras"
 msgid "Emby URL"
 msgstr "Emby-URL"
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Enable automatic requests"
+msgstr ""
+
 #: src/components/Settings/Plex/index.tsx
 msgid "Enable manual mode"
 msgstr "Aktivera manuellt läge"
@@ -1434,6 +1446,10 @@ msgstr "Ange en ratio på 0,5 eller högre"
 msgid "Enter a whole number between {POSTPONE_MIN_DAYS} and {POSTPONE_MAX_DAYS}."
 msgstr "Ange ett heltal mellan {POSTPONE_MIN_DAYS} och {POSTPONE_MAX_DAYS}."
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Enter a whole number from 0 to 20."
+msgstr ""
+
 #: src/components/Login/Emby/EmbyLoginButton.tsx
 msgid "Enter your Emby server URL first."
 msgstr "Ange URL:en till din Emby-server först."
@@ -1466,6 +1482,10 @@ msgstr "Avsnitt"
 #: src/components/StorageMetrics/index.tsx
 msgid "Episodes handled"
 msgstr "Hanterade avsnitt"
+
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Episodes remaining"
+msgstr ""
 
 #: src/components/Rules/Rule/RuleCreator/RuleInput/index.tsx
 msgid "Equals"
@@ -3622,6 +3642,10 @@ msgstr "Tjänsternas status"
 msgid "Set as default"
 msgstr "Ange som standard"
 
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "Set up Jellyfin as the active media server and connect Seerr to use automatic requests."
+msgstr ""
+
 #: src/components/Layout/NavBar/index.tsx
 #: src/components/Overlays/index.tsx
 msgid "Settings"
@@ -4653,6 +4677,10 @@ msgstr "Kommer också att vara namnet på samlingen på {mediaServerName}."
 #: src/components/Rules/RuleGroup/AddModal/index.tsx
 msgid "Will this rule be included in rule runs"
 msgstr "Kommer denna regel att ingå i regelkörningar"
+
+#: src/components/Settings/Seerr/AutoNextSeasonCard.tsx
+msgid "With 2 episodes remaining, starting episode 8 of a 10-episode season qualifies. Seerr records the request under the watching user?s linked account."
+msgstr ""
 
 #: src/components/Settings/Notifications/NotificationAgentCard.tsx
 msgid "Without it, mail goes out unencrypted when the server does not offer STARTTLS. With it, the email is not sent instead."
